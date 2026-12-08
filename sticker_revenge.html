@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticker Revenge</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#263b58,#10151f 55%,#090c12);color:#f5f7fb;display:grid;place-items:center;padding:24px}
+main{width:min(720px,100%);background:#171f2c;border:1px solid #34445a;border-radius:24px;padding:clamp(20px,4vw,36px);box-shadow:0 24px 80px #0008}
+h1{margin:0 0 8px;font-size:clamp(28px,5vw,42px)}
+p{color:#c4cfdd;line-height:1.8}
+.tag{display:inline-block;background:#243d35;color:#9df2c3;border-radius:999px;padding:6px 12px;font-size:13px;margin-bottom:14px}
+.stage{background:#0a0f17;border:1px solid #34445a;border-radius:18px;overflow:hidden;min-height:220px;display:grid;place-items:center;margin:20px 0}
+video,canvas{display:block;width:100%;max-height:440px;object-fit:contain}
+canvas[hidden],video[hidden]{display:none}
+.placeholder{padding:35px;text-align:center;color:#98a9bd}
+.controls{display:flex;gap:12px;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:#22c878;color:#062013}
+.secondary{background:#2c3b50;color:#f5f7fb}
+#status{min-height:28px;color:#a9bad0;margin-top:14px}
+small{display:block;color:#91a2b7;line-height:1.7;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">📸 مقلب آمن وبموافقة صاحب الكاميرا</span>
+  <h1>Sticker Revenge 😈</h1>
+  <p>اضغط على «شغّل الكاميرا» ووافق على إذن المتصفح. من بعد تقدر تلتقط صورة بنفسك. الصورة كتبقى غير فهاد الصفحة وما كتترسل حتى لشي سيرفر.</p>
+  <div class="stage">
+    <div class="placeholder" id="placeholder">الكاميرا مطفّية دابا 👀</div>
+    <video id="video" autoplay playsinline hidden></video>
+    <canvas id="photo" hidden></canvas>
+  </div>
+  <div class="controls">
+    <button class="primary" id="start">شغّل الكاميرا</button>
+    <button class="secondary" id="snap" disabled>التقط الصورة</button>
+    <button class="secondary" id="again" disabled>عاود الصورة</button>
+    <button class="secondary" id="stop" disabled>طفي الكاميرا</button>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <small>مهم: خاص الموقع يخدم عبر HTTPS أو localhost، والكاميرا ما غاديش تخدم إلا من بعد ما تعطي الإذن. ما تستعملوش لتصوير شي حد بلا موافقتو.</small>
+</main>
+<script>
+const video=document.getElementById('video');
+const canvas=document.getElementById('photo');
+const placeholder=document.getElementById('placeholder');
+const status=document.getElementById('status');
+const start=document.getElementById('start');
+const snap=document.getElementById('snap');
+const again=document.getElementById('again');
+const stop=document.getElementById('stop');
+let stream=null;
+function say(message){status.textContent=message}
+function stopCamera(){
+  if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}
+  video.srcObject=null; video.hidden=true; stop.disabled=true; snap.disabled=true;
+  say('الكاميرا تطفات.'); placeholder.hidden=false;
+}
+start.addEventListener('click',async()=>{
+  if(!navigator.mediaDevices?.getUserMedia){say('المتصفح ما كيدعمش الكاميرا، أو الصفحة ما خداماش عبر HTTPS.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    video.srcObject=stream; video.hidden=false; placeholder.hidden=true; canvas.hidden=true;
+    snap.disabled=false; stop.disabled=false; again.disabled=true;
+    say('الكاميرا خدامة. إلا بغيتي، اضغط «التقط الصورة».');
+  }catch(error){
+    say(error.name==='NotAllowedError'?'ما عطيتِش الإذن للكاميرا. تقدر تسمح من إعدادات الموقع.':'ما قدرناش نشغلو الكاميرا: '+error.message);
+  }
+});
+snap.addEventListener('click',()=>{
+  if(!stream || !video.videoWidth)return;
+  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  const ctx=canvas.getContext('2d');
+  ctx.translate(canvas.width,0); ctx.scale(-1,1);
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
+  canvas.hidden=false; video.hidden=true; again.disabled=false;
+  say('ها هي الصورة! راه بقات غير فهاد الصفحة.');
+});
+again.addEventListener('click',()=>{
+  canvas.hidden=true; video.hidden=false; say('تقدر تلتقط صورة أخرى.');
+});
+stop.addEventListener('click',stopCamera);
+window.addEventListener('pagehide',stopCamera);
+</script>
+</body>
+</html>
